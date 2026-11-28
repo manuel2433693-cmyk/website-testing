@@ -1,7 +1,5 @@
 "use strict";
 
-// Payment selection
-
 function renderPayment() {
   $("chkb").innerHTML = `
     <h2>Payment Checkout</h2>
@@ -55,7 +53,7 @@ function renderPayment() {
     </div>
 
     <div class="pay-field" id="walletFields">
-      <label>Demo Mobile Number</label>
+      <label for="walletNumber">Demo Mobile Number</label>
       <input id="walletNumber" type="tel"
         placeholder="09XXXXXXXXX" maxlength="11">
     </div>
@@ -65,11 +63,11 @@ function renderPayment() {
         Demo only. Never enter real card information.
       </p>
       <div class="pay-field">
-        <label>Demo Cardholder Name</label>
+        <label for="cardName">Demo Cardholder Name</label>
         <input id="cardName" placeholder="Demo Student">
       </div>
       <div class="pay-field">
-        <label>Dummy Card Number</label>
+        <label for="cardNumber">Dummy Card Number</label>
         <input id="cardNumber" placeholder="1111222233334444"
           maxlength="16" inputmode="numeric">
       </div>
@@ -78,8 +76,8 @@ function renderPayment() {
     <p id="paymentError" class="pay-error"></p>
 
     <div class="pay-actions">
-      <button class="btn g" id="backCheckout">Back</button>
-      <button class="btn" id="payNow">
+      <button class="btn g" id="backCheckout" type="button">Back</button>
+      <button class="btn" id="payNow" type="button">
         Simulate Payment ${money(checkout.total)}
       </button>
     </div>
@@ -91,7 +89,7 @@ function renderPayment() {
   `;
 
   function togglePayment() {
-    const method = document.querySelector(
+    const method = $("chkb").querySelector(
       'input[name="payment"]:checked'
     ).value;
 
@@ -101,7 +99,7 @@ function renderPayment() {
     $("paymentError").textContent = "";
   }
 
-  document.querySelectorAll('input[name="payment"]').forEach(radio => {
+  $("chkb").querySelectorAll('input[name="payment"]').forEach(radio => {
     radio.addEventListener("change", togglePayment);
   });
 
@@ -137,7 +135,6 @@ function processPayment() {
     }
   }
 
-  // Demo credentials are never saved.
   $("chkb").innerHTML = `
     <div class="pay-processing">
       <div class="pay-spinner"></div>
@@ -156,30 +153,35 @@ function processPayment() {
       $("chkb").innerHTML = `
         <h3>Checkout could not be completed</h3>
         <p>Some products are no longer available.</p>
-        <button class="btn" id="returnShop">Return to Shop</button>
+        <button class="btn" id="returnShop" type="button">
+          Return to Shop
+        </button>
       `;
       $("returnShop").onclick = () => $("chk").close();
       return;
     }
 
     const order = {
-      id:"UN-" + Date.now(),
-      student:student.number,
-      department:student.dept,
-      items:cart.map(item => ({
-        id:item.id,
-        name:productById(item.id).name,
-        price:productById(item.id).price,
-        qty:item.qty
-      })),
-      total:checkout.total,
-      fulfillment:checkout.fulfillment,
-      address:checkout.fulfillment === "Delivery"
-        ? checkout.address : "Campus Pickup",
-      payment:method,
-      status:"Pending",
-      paymentStatus:"Paid (Demo)",
-      date:new Date().toLocaleString("en-PH")
+      id: "UN-" + Date.now(),
+      student: student.number,
+      department: student.dept,
+      items: cart.map(item => {
+        const product = productById(item.id);
+
+        return {
+          id: item.id,
+          name: product.name,
+          price: product.price,
+          qty: item.qty
+        };
+      }),
+      total: checkout.total,
+      fulfillment: checkout.fulfillment,
+      address: checkout.address,
+      payment: method,
+      status: "Pending",
+      paymentStatus: "Paid (Demo)",
+      date: new Date().toLocaleString("en-PH")
     };
 
     orders.unshift(order);

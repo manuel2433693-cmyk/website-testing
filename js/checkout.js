@@ -1,7 +1,5 @@
 "use strict";
 
-// Checkout
-
 $("co").addEventListener("click", () => {
   if (!student) {
     $("cartD").close();
@@ -13,6 +11,7 @@ $("co").addEventListener("click", () => {
 
   for (const item of cart) {
     const product = productById(item.id);
+
     if (!product || item.qty > availableStock(product)) {
       alert("Some items are no longer available. Please update your cart.");
       return;
@@ -20,11 +19,18 @@ $("co").addEventListener("click", () => {
   }
 
   checkout = {
-    step:1,
-    fulfillment:"Pickup",
-    address:"",
-    payment:"GCash",
-    total:cartTotal()
+    step: 1,
+    fulfillment: "Pickup",
+    pickupLocation: "",
+    delivery: {
+      street: "",
+      barangay: "",
+      municipality: "",
+      province: ""
+    },
+    address: "",
+    payment: "GCash",
+    total: cartTotal()
   };
 
   $("cartD").close();
@@ -35,8 +41,8 @@ $("co").addEventListener("click", () => {
 function checkoutSteps(step) {
   return `
     <div class="steps">
-      ${[1,2,3].map(n =>
-        `<div class="st ${n <= step ? "d" : ""}"></div>`
+      ${[1, 2, 3].map(number =>
+        `<div class="st ${number <= step ? "d" : ""}"></div>`
       ).join("")}
     </div>
     <p class="note">Step ${step} of 3</p>
@@ -52,6 +58,9 @@ function renderCheckout() {
 }
 
 function renderFulfillment() {
+  const isPickup = checkout.fulfillment === "Pickup";
+  const delivery = checkout.delivery;
+
   $("chkb").innerHTML = `
     <h2>Checkout</h2>
     ${checkoutSteps(1)}
@@ -59,22 +68,46 @@ function renderFulfillment() {
 
     <label class="opt">
       <input type="radio" name="fulfillment" value="Pickup"
-        ${checkout.fulfillment === "Pickup" ? "checked" : ""}>
+        ${isPickup ? "checked" : ""}>
       Pickup at Campus
     </label>
 
     <label class="opt" style="margin-top:8px">
       <input type="radio" name="fulfillment" value="Delivery"
-        ${checkout.fulfillment === "Delivery" ? "checked" : ""}>
+        ${isPickup ? "" : "checked"}>
       Local Delivery
     </label>
 
-    <div id="deliveryFields" class="f" style="margin-top:12px"
-      ${checkout.fulfillment === "Pickup" ? "hidden" : ""}>
-      <label>Delivery Address
-        <input id="deliveryAddress" placeholder="Enter delivery address"
-          value="${escapeHTML(checkout.address)}">
-      </label>
+    <div id="pickupFields" style="margin-top:12px"
+      ${isPickup ? "" : "hidden"}>
+      <div class="f">
+        <label for="pickupLocation">
+          Please put either Gate 1, 3, 4 or where in campus you want to meet.
+        </label>
+        <input id="pickupLocation" type="text" placeholder="e.g. Gate 1"
+          value="${escapeHTML(checkout.pickupLocation)}">
+      </div>
+    </div>
+
+    <div id="deliveryFields" style="margin-top:12px"
+      ${isPickup ? "hidden" : ""}>
+      <div class="f">
+        <label for="street">House no., and Street</label>
+        <input id="street" type="text"
+          value="${escapeHTML(delivery.street)}">
+
+        <label for="barangay">Barangay</label>
+        <input id="barangay" type="text"
+          value="${escapeHTML(delivery.barangay)}">
+
+        <label for="municipality">Municipality</label>
+        <input id="municipality" type="text"
+          value="${escapeHTML(delivery.municipality)}">
+
+        <label for="province">Province</label>
+        <input id="province" type="text"
+          value="${escapeHTML(delivery.province)}">
+      </div>
     </div>
 
     <div class="row">
@@ -83,14 +116,15 @@ function renderFulfillment() {
     </div>
 
     <div class="pay-actions">
-      <button class="btn g" id="cancelCheckout">Cancel</button>
-      <button class="btn" id="nextCheckout">Continue</button>
+      <button class="btn g" id="cancelCheckout" type="button">Cancel</button>
+      <button class="btn" id="nextCheckout" type="button">Continue</button>
     </div>
   `;
 
-  document.querySelectorAll('input[name="fulfillment"]').forEach(radio => {
+  $("chkb").querySelectorAll('input[name="fulfillment"]').forEach(radio => {
     radio.addEventListener("change", () => {
       checkout.fulfillment = radio.value;
+      $("pickupFields").hidden = radio.value !== "Pickup";
       $("deliveryFields").hidden = radio.value !== "Delivery";
     });
   });
@@ -98,13 +132,34 @@ function renderFulfillment() {
   $("cancelCheckout").onclick = () => $("chk").close();
 
   $("nextCheckout").onclick = () => {
-    if (checkout.fulfillment === "Delivery") {
-      checkout.address = $("deliveryAddress").value.trim();
+    checkout.pickupLocation = $("pickupLocation").value.trim();
+    checkout.delivery = {
+      street: $("street").value.trim(),
+      barangay: $("barangay").value.trim(),
+      municipality: $("municipality").value.trim(),
+      province: $("province").value.trim()
+    };
 
-      if (!checkout.address) {
-        alert("Please enter your delivery address.");
+    if (checkout.fulfillment === "Pickup") {
+      if (!checkout.pickupLocation) {
+        alert("Please enter your campus meeting spot.");
+        $("pickupLocation").focus();
         return;
       }
+
+      checkout.address = checkout.pickupLocation;
+    } else {
+      const missingField = Object.keys(checkout.delivery).find(
+        field => !checkout.delivery[field]
+      );
+
+      if (missingField) {
+        alert("Please complete all four delivery address fields.");
+        $(missingField).focus();
+        return;
+      }
+
+      checkout.address = Object.values(checkout.delivery).join(", ");
     }
 
     checkout.step = 2;
